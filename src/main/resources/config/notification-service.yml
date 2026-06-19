@@ -1,0 +1,66 @@
+server:
+  port: 8083
+
+spring:
+  main:
+    web-application-type: servlet
+  mvc:
+    async:
+      request-timeout: 1800000
+  data:
+    mongodb:
+      host: ${MONGODB_HOST:mongodb}
+      port: 27017
+      username: ${MONGO_INITDB_ROOT_USERNAME:omnistel}
+      password: ${MONGO_INITDB_ROOT_PASSWORD:omnistel123}
+      database: omnistel_notifications
+      authentication-database: admin
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.omnistel.notificationservice.dto.TicketEvent
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: 5672
+    username: ${RABBITMQ_DEFAULT_USER:omnistel}
+    password: ${RABBITMQ_DEFAULT_PASS:omnistel123}
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 8000
+        loggerLevel: BASIC
+
+resilience4j:
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 500ms
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URL:http://eureka-server:8761/eureka/}
+  instance:
+    hostname: notification-service
+    preferIpAddress: true
+

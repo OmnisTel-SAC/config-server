@@ -1,0 +1,113 @@
+server:
+  port: 8050
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:/app/keys/public.pem}
+  codec:
+    max-in-memory-size: 10MB
+  redis:
+    host: ${REDIS_HOST:redis}
+    port: 6379
+  cloud:
+    gateway:
+      routes:
+        # ─── Swagger API Docs (rewrite to service default path) ───
+        - id: auth-service-api-docs
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/v3/api-docs
+          filters:
+            - RewritePath=/api/auth/v3/api-docs, /v3/api-docs
+        - id: ticket-service-api-docs
+          uri: lb://ticket-service
+          predicates:
+            - Path=/api/tickets/v3/api-docs
+          filters:
+            - RewritePath=/api/tickets/v3/api-docs, /v3/api-docs
+        - id: notification-service-api-docs
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/v3/api-docs
+          filters:
+            - RewritePath=/api/notifications/v3/api-docs, /v3/api-docs
+        # ─── Rate-limited login (IP-based) ───
+        - id: auth-service-login
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/login
+            - Method=POST
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 10
+                key-resolver: "#{@ipKeyResolver}"
+        # ─── Rate-limited register (IP-based) ───
+        - id: auth-service-register
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/register
+            - Method=POST
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 3
+                key-resolver: "#{@ipKeyResolver}"
+        # ─── Business routes ───
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+        - id: ticket-service
+          uri: lb://ticket-service
+          predicates:
+            - Path=/api/tickets/**
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origins: "http://localhost:4200"
+            allowed-methods: "*"
+            allowed-headers: "*"
+            allow-credentials: true
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URL:http://eureka-server:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Auth Service
+        url: /api/auth/v3/api-docs
+      - name: Ticket Service
+        url: /api/tickets/v3/api-docs
+      - name: Notification Service
+        url: /api/notifications/v3/api-docs
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      auth-service:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 30s
+      ticket-service:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 30s
+      notification-service:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 30s
