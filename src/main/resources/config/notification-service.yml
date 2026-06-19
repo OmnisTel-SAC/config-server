@@ -30,8 +30,8 @@ spring:
     username: ${RABBITMQ_DEFAULT_USER:omnistel}
     password: ${RABBITMQ_DEFAULT_PASS:omnistel123}
   mail:
-    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
-    port: ${SPRING_MAIL_PORT:587}
+    host: ${SPRING_MAIL_HOST:your-smtp-host.com}
+    port: ${SPRING_MAIL_PORT:25}
     username: ${SPRING_MAIL_USERNAME:}
     password: ${SPRING_MAIL_PASSWORD:}
     properties:
@@ -63,4 +63,5 @@ eureka:
   instance:
     hostname: notification-service
     preferIpAddress: true
+
 
